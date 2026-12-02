@@ -35,7 +35,7 @@ public:
         const QStringList candidates = {
             QStringLiteral(":/qt/qml/WasmzStudio/icons/%1.svg").arg(name),
             QStringLiteral(":/WasmzStudio/icons/%1.svg").arg(name),
-            QStringLiteral("ports/qt_client/icons/%1.svg").arg(name),
+            QStringLiteral("studio/icons/%1.svg").arg(name),
         };
 
         QByteArray svgBytes;

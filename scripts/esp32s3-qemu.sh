@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IDF_PATH="${IDF_PATH:-/Users/ray-d-song/codebase/zig-esp32-demo/tools/esp-idf}"
 QEMU_BIN="${QEMU_BIN:-/Users/ray-d-song/codebase/zig-esp32-demo/tools/qemu/qemu/bin/qemu-system-xtensa}"
-PORT_DIR="$ROOT/ports/esp32s3"
+PORT_DIR="$ROOT/firmware"
 BUILD_DIR="$PORT_DIR/build"
 
 if [[ ! -f "$IDF_PATH/export.sh" ]]; then
@@ -17,11 +17,12 @@ if [[ ! -x "$QEMU_BIN" ]]; then
     exit 1
 fi
 
-echo "[1/4] Emitting freestanding C source + Zig/Rust guest wasm..."
+echo "[1/4] Syncing wasmz engine + building Zig/Rust guest wasm..."
 cd "$ROOT"
-mise exec -- zig build esp32s3
-(cd "$ROOT/ports/esp32s3/examples/sysmon_rust" && cargo build --release >/dev/null)
-cp "$ROOT/ports/esp32s3/examples/sysmon_rust/target/wasm32-wasip1/release/sysmon_rust.wasm" "$ROOT/zig-out/esp32s3/sysmon_rust.wasm"
+"$ROOT/scripts/sync-wasmz.sh"
+mise exec -- zig build
+(cd "$ROOT/examples/sysmon_rust" && cargo build --release >/dev/null)
+cp "$ROOT/examples/sysmon_rust/target/wasm32-wasip1/release/sysmon_rust.wasm" "$ROOT/zig-out/esp32s3/sysmon_rust.wasm"
 
 echo "[2/4] Building ESP32-S3 firmware with ESP-IDF..."
 # shellcheck disable=SC1091

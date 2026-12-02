@@ -4,20 +4,20 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 QT_DIR="${QT_DIR:-/opt/homebrew/opt/qt}"
-CLIENT_DIR="$ROOT/ports/qt_client"
+CLIENT_DIR="$ROOT/studio"
 BUILD_DIR="$CLIENT_DIR/build"
 
 cd "$ROOT"
 
-# Ensure host libwasmz shared library and sysmon_rust.wasm are up to date.
-if [[ ! -f "$ROOT/zig-out/lib/libwasmz.a" ]]; then
-    mise exec -- zig build -Doptimize=ReleaseFast
+# Ensure host libwasmz static library and sysmon_rust.wasm are up to date.
+if [[ ! -f "$ROOT/third_party/wasmz/lib/libwasmz.a" ]]; then
+    "$ROOT/scripts/sync-wasmz.sh"
 fi
 
 if [[ ! -f "$ROOT/zig-out/esp32s3/sysmon_rust.wasm" ]]; then
-    (cd "$ROOT/ports/esp32s3/examples/sysmon_rust" && cargo build --release >/dev/null)
+    (cd "$ROOT/examples/sysmon_rust" && cargo build --release >/dev/null)
     mkdir -p "$ROOT/zig-out/esp32s3"
-    cp "$ROOT/ports/esp32s3/examples/sysmon_rust/target/wasm32-wasip1/release/sysmon_rust.wasm" \
+    cp "$ROOT/examples/sysmon_rust/target/wasm32-wasip1/release/sysmon_rust.wasm" \
        "$ROOT/zig-out/esp32s3/sysmon_rust.wasm"
 fi
 

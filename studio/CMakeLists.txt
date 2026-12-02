@@ -10,16 +10,25 @@ set(CMAKE_AUTOMOC ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Quick QuickControls2 SerialPort Network Svg)
 
-set(WASMZ_ROOT "${CMAKE_CURRENT_LIST_DIR}/../..")
-set(WASMKIT_DIR "${WASMZ_ROOT}/ports/esp32s3/components/wasmkit")
+set(RUNTIME_ROOT "${CMAKE_CURRENT_LIST_DIR}/..")
+set(WASMKIT_DIR "${RUNTIME_ROOT}/components/wasmkit")
+if(EXISTS "${RUNTIME_ROOT}/third_party/wasmz/lib/libwasmz.a")
+    set(WASMZ_INC_DIR "${RUNTIME_ROOT}/third_party/wasmz/include")
+    set(WASMZ_LIB "${RUNTIME_ROOT}/third_party/wasmz/lib/libwasmz.a")
+    set(WASMZ_LIB_DIR "${RUNTIME_ROOT}/third_party/wasmz/lib")
+else()
+    set(WASMZ_INC_DIR "${RUNTIME_ROOT}/../wasmz/include")
+    set(WASMZ_LIB "${RUNTIME_ROOT}/../wasmz/zig-out/lib/libwasmz.a")
+    set(WASMZ_LIB_DIR "${RUNTIME_ROOT}/../wasmz/zig-out/lib")
+endif()
 
 add_compile_definitions(LV_CONF_INCLUDE_SIMPLE WASMKIT_LVGL_NO_SDL)
 
 # Build LVGL 9 without SDL2 so Qt6 owns the Cocoa/window event loop.
-add_subdirectory("${WASMZ_ROOT}/vendor/lvgl" lvgl_qt_build)
+add_subdirectory("${RUNTIME_ROOT}/vendor/lvgl" lvgl_qt_build)
 target_include_directories(lvgl PUBLIC
-    "${WASMZ_ROOT}/vendor"
-    "${WASMZ_ROOT}/vendor/lvgl"
+    "${RUNTIME_ROOT}/vendor"
+    "${RUNTIME_ROOT}/vendor/lvgl"
 )
 
 qt_add_executable(wasmz-studio
@@ -50,16 +59,14 @@ qt_add_qml_module(wasmz-studio
 )
 
 target_include_directories(wasmz-studio PRIVATE
-    "${WASMZ_ROOT}/vendor"
-    "${WASMZ_ROOT}/vendor/lvgl"
-    "${WASMZ_ROOT}/include"
+    "${RUNTIME_ROOT}/vendor"
+    "${RUNTIME_ROOT}/vendor/lvgl"
+    "${WASMZ_INC_DIR}"
     "${WASMKIT_DIR}/include"
 )
 
-if(EXISTS "${WASMZ_ROOT}/zig-out/lib/libwasmz.a")
-    set(WASMZ_LIB "${WASMZ_ROOT}/zig-out/lib/libwasmz.a")
-else()
-    find_library(WASMZ_LIB NAMES wasmz PATHS "${WASMZ_ROOT}/zig-out/lib" NO_DEFAULT_PATH REQUIRED)
+if(NOT EXISTS "${WASMZ_LIB}")
+    find_library(WASMZ_LIB NAMES wasmz PATHS "${WASMZ_LIB_DIR}" NO_DEFAULT_PATH REQUIRED)
 endif()
 
 target_link_libraries(wasmz-studio PRIVATE
@@ -73,5 +80,5 @@ target_link_libraries(wasmz-studio PRIVATE
 )
 
 set_target_properties(wasmz-studio PROPERTIES
-    BUILD_RPATH "${WASMZ_ROOT}/zig-out/lib"
+    BUILD_RPATH "${WASMZ_LIB_DIR}"
 )

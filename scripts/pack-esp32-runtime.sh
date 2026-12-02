@@ -4,27 +4,28 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IDF_PATH="${IDF_PATH:-/Users/ray-d-song/codebase/zig-esp32-demo/tools/esp-idf}"
-PORT_DIR="$ROOT/ports/esp32s3"
+PORT_DIR="$ROOT/firmware"
 BUILD_DIR="$PORT_DIR/build"
 OUT_DIR="$ROOT/zig-out/esp32s3/runtime-bundle"
 
 cd "$ROOT"
-mise exec -- zig build esp32s3
+"$ROOT/scripts/sync-wasmz.sh"
+mise exec -- zig build
 mise exec -- zig cc -target wasm32-freestanding -Os -Wall -Wextra -Werror -nostdlib \
     -Wl,--no-entry -Wl,--export=on_init -Wl,--export=on_event -Wl,--strip-all \
     -o "$ROOT/zig-out/esp32s3/weather_c.wasm" \
-    "$ROOT/ports/esp32s3/examples/weather_c/main.c"
-(cd "$ROOT/ports/esp32s3/examples/sysmon_rust" && cargo build --release >/dev/null)
-cp "$ROOT/ports/esp32s3/examples/sysmon_rust/target/wasm32-wasip1/release/sysmon_rust.wasm" "$ROOT/zig-out/esp32s3/sysmon_rust.wasm"
+    "$ROOT/examples/weather_c/main.c"
+(cd "$ROOT/examples/sysmon_rust" && cargo build --release >/dev/null)
+cp "$ROOT/examples/sysmon_rust/target/wasm32-wasip1/release/sysmon_rust.wasm" "$ROOT/zig-out/esp32s3/sysmon_rust.wasm"
 
 export PATH="$PATH:$HOME/.local/bin"
 
 if command -v tinygo >/dev/null 2>&1; then
-    (cd "$ROOT/ports/esp32s3/examples/weather_go" && tinygo build -target=wasip1 -buildmode=c-shared -opt=z -no-debug -o "$ROOT/zig-out/esp32s3/weather_tinygo.wasm" .)
+    (cd "$ROOT/examples/weather_go" && tinygo build -target=wasip1 -buildmode=c-shared -opt=z -no-debug -o "$ROOT/zig-out/esp32s3/weather_tinygo.wasm" .)
 fi
 
 if command -v go >/dev/null 2>&1; then
-    (cd "$ROOT/ports/esp32s3/examples/weather_go" && GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -ldflags="-s -w" -o "$ROOT/zig-out/esp32s3/weather_go.wasm" .)
+    (cd "$ROOT/examples/weather_go" && GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -ldflags="-s -w" -o "$ROOT/zig-out/esp32s3/weather_go.wasm" .)
 fi
 
 # shellcheck disable=SC1091

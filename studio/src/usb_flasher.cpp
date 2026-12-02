@@ -64,7 +64,7 @@ QString UsbFlasher::findDefaultBundleDir() const {
         QDir::currentPath() + QStringLiteral("/zig-out/esp32s3/runtime-bundle"),
         QCoreApplication::applicationDirPath() + QStringLiteral("/../../../zig-out/esp32s3/runtime-bundle"),
         QCoreApplication::applicationDirPath() + QStringLiteral("/../../zig-out/esp32s3/runtime-bundle"),
-        QDir::homePath() + QStringLiteral("/codebase/wasmz/zig-out/esp32s3/runtime-bundle"),
+        QDir::homePath() + QStringLiteral("/codebase/esp-wasm-runtime/zig-out/esp32s3/runtime-bundle"),
     };
     for (const QString &cand : candidates) {
         const QString clean = QDir::cleanPath(cand);

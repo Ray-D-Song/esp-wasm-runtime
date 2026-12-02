@@ -1,0 +1,14 @@
+.zig-cache/
+zig-out/
+build/
+firmware/build/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/dependencies.lock
+studio/build/
+sim/build/
+examples/sysmon_rust/target/
+examples/sysmon_rust/Cargo.lock
+third_party/wasmz/
+.DS_Store
+*.png
