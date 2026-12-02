@@ -603,34 +603,38 @@ static void run_verification_suite(void)
     wasmz_module_t *mod = NULL;
     wasmz_instance_t *inst = NULL;
 
-    wasmkit_ctx_t wk;
-    wasmkit_policy_t pol = wasmkit_policy_default_esp32s3();
-    wasmkit_ctx_init(&wk, &pol);
-    wasmkit_ctx_attach_lvgl(&wk, disp);
-    CHECK(!check_ok(wasmkit_register_all(linker, &wk), "lvgl reactor register_all"), "lvgl reactor register_all");
+    wasmkit_ctx_t *wk = (wasmkit_ctx_t *)calloc(1, sizeof(wasmkit_ctx_t));
+    CHECK(wk != NULL, "lvgl reactor ctx alloc");
+    if (wk) {
+        wasmkit_policy_t pol = wasmkit_policy_default_esp32s3();
+        wasmkit_ctx_init(wk, &pol);
+        wasmkit_ctx_attach_lvgl(wk, disp);
+        CHECK(!check_ok(wasmkit_register_all(linker, wk), "lvgl reactor register_all"), "lvgl reactor register_all");
 
-    if (!check_ok(wasmz_module_new(engine, lv_bytes, lv_len, &mod), "lvgl compile") &&
-        !check_ok(wasmz_instance_new_with_linker(store, mod, linker, &inst), "lvgl inst")) {
-        wasmz_val_t init_res = wasmz_val_i32(-1);
-        if (!check_ok(wasmz_instance_call(inst, "on_init", NULL, 0, &init_res, 1), "lvgl on_init")) {
-            CHECK(init_res.of.i32 == 0, "lvgl on_init() returned %" PRId32, init_res.of.i32);
-        }
-        if (init_res.of.i32 == 0) {
-            int32_t total_events = 0;
-            int64_t t_end = esp_timer_get_time() + 1600000LL;
-            while (esp_timer_get_time() < t_end && total_events < 2) {
-                int32_t n = 0;
-                if (check_ok(wasmkit_lvgl_pump_reactor(inst, &wk.lvgl, 50, &n), "lvgl pump")) {
-                    break;
-                }
-                total_events += n;
+        if (!check_ok(wasmz_module_new(engine, lv_bytes, lv_len, &mod), "lvgl compile") &&
+            !check_ok(wasmz_instance_new_with_linker(store, mod, linker, &inst), "lvgl inst")) {
+            wasmz_val_t init_res = wasmz_val_i32(-1);
+            if (!check_ok(wasmz_instance_call(inst, "on_init", NULL, 0, &init_res, 1), "lvgl on_init")) {
+                CHECK(init_res.of.i32 == 0, "lvgl on_init() returned %" PRId32, init_res.of.i32);
             }
-            printf("      [lvgl-reactor] dispatched %" PRId32 " events\n", total_events);
-            CHECK(total_events >= 2, "expected >=2 reactor timer events, got %" PRId32, total_events);
+            if (init_res.of.i32 == 0) {
+                int32_t total_events = 0;
+                int64_t t_end = esp_timer_get_time() + 1600000LL;
+                while (esp_timer_get_time() < t_end && total_events < 2) {
+                    int32_t n = 0;
+                    if (check_ok(wasmkit_lvgl_pump_reactor(inst, &wk->lvgl, 50, &n), "lvgl pump")) {
+                        break;
+                    }
+                    total_events += n;
+                }
+                printf("      [lvgl-reactor] dispatched %" PRId32 " events\n", total_events);
+                CHECK(total_events >= 2, "expected >=2 reactor timer events, got %" PRId32, total_events);
+            }
         }
-    }
 
-    wasmkit_ctx_cleanup(&wk);
+        wasmkit_ctx_cleanup(wk);
+        free(wk);
+    }
     wasmz_instance_delete(inst);
     wasmz_module_delete(mod);
     wasmz_linker_delete(linker);
@@ -643,12 +647,16 @@ static void run_verification_suite(void)
     printf("[11/11] Checking esp_http host registration + policy gating...\n");
     {
         wasmz_linker_t *hl = wasmz_linker_new();
-        wasmkit_ctx_t hctx;
-        wasmkit_policy_t hpol = wasmkit_policy_default_esp32s3();
-        CHECK(hpol.allow_http == true, "allow_http default true");
-        wasmkit_ctx_init(&hctx, &hpol);
-        CHECK(!check_ok(wasmkit_register_all(hl, &hctx), "register_all with esp_http"), "register_all with esp_http");
-        wasmkit_ctx_cleanup(&hctx);
+        wasmkit_ctx_t *hctx = (wasmkit_ctx_t *)calloc(1, sizeof(wasmkit_ctx_t));
+        CHECK(hctx != NULL, "esp_http ctx alloc");
+        if (hctx) {
+            wasmkit_policy_t hpol = wasmkit_policy_default_esp32s3();
+            CHECK(hpol.allow_http == true, "allow_http default true");
+            wasmkit_ctx_init(hctx, &hpol);
+            CHECK(!check_ok(wasmkit_register_all(hl, hctx), "register_all with esp_http"), "register_all with esp_http");
+            wasmkit_ctx_cleanup(hctx);
+            free(hctx);
+        }
         wasmz_linker_delete(hl);
     }
 
